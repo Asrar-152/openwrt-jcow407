@@ -1,19 +1,7 @@
-name: Build JCOW407 OpenWrt
+name: Build JCOW407 OpenWrt (No GPON + USB Tethering)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - airoha
-    paths:
-      - 'jcow407.defconfig'
-      - 'target/linux/airoha/**'
-      - '.github/workflows/build-jcow407.yml'
-  pull_request:
-    paths:
-      - 'jcow407.defconfig'
-      - 'target/linux/airoha/**'
-      - '.github/workflows/build-jcow407.yml'
 
 permissions:
   contents: read
@@ -30,10 +18,8 @@ jobs:
     timeout-minutes: 360
 
     env:
-      # autoconf-based packages refuse to run as root without this.
       FORCE_UNSAFE_CONFIGURE: 1
-      # Use the in-tree configuration.
-      DEFCONFIG: jcow407.defconfig
+      DEFCONFIG: jcow407-econet.defconfig
 
     steps:
       - name: Checkout
@@ -54,15 +40,19 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Configure for JCOW407
+      - name: Configure for JCOW407 (econet + USB tethering)
         run: |
           cp "$DEFCONFIG" .config
           make defconfig
-          # Fail early if the target/profile did not resolve.
-          grep -q '^CONFIG_TARGET_airoha=y$' .config
-          grep -q '^CONFIG_TARGET_airoha_en7528=y$' .config
-          grep -q '^CONFIG_TARGET_airoha_en7528_DEVICE_jiofiber_jcow407=y$' .config
-          grep -q '^CONFIG_KERNEL_GIT_CLONE_URI=' .config
+          grep -q '^CONFIG_TARGET_econet=y$' .config
+          grep -q '^CONFIG_TARGET_econet_en7528=y$' .config
+          grep -q '^CONFIG_TARGET_econet_en7528_DEVICE_jiofiber_jcow407=y$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-usb-net-rndis=y$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-usb-net-cdc-ether=y$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-usb-net-cdc-ncm=y$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-usb-net-ipheth=y$' .config
+          grep -q '^CONFIG_PACKAGE_usbmuxd=y$' .config
+          grep -q '^CONFIG_PACKAGE_libimobiledevice=y$' .config
           grep -q '^CONFIG_PACKAGE_luci=y$' .config || \
             echo "::warning::LuCI is not selected; check the feed install step"
 
@@ -76,14 +66,14 @@ jobs:
 
       - name: List artifacts
         run: |
-          ls -lh bin/targets/airoha/en7528/ || true
+          ls -lh bin/targets/econet/en7528/ || true
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
-          name: openwrt-jcow407-${{ github.run_number }}
+          name: openwrt-jcow407-econet-${{ github.run_number }}
           if-no-files-found: error
           path: |
-            bin/targets/airoha/en7528/*jcow407*
-            bin/targets/airoha/en7528/sha256sums
-            bin/targets/airoha/en7528/profiles.json
+            bin/targets/econet/en7528/*jcow407*
+            bin/targets/econet/en7528/sha256sums
+            bin/targets/econet/en7528/profiles.json
