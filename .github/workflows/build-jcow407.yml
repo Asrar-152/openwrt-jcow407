@@ -35,6 +35,14 @@ jobs:
           rm -rf /var/lib/apt/lists/*
           df -h .
 
+      - name: Set OpenWrt revision (fixes apk ~unknown error)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          REV="r0-$(echo "$GITHUB_SHA" | cut -c1-7)"
+          echo "$REV" > version
+          echo "Set version=$REV (getver=$(./scripts/getver.sh))"
+          ./scripts/getver.sh | grep -Eq '^r[0-9]+-[0-9a-f]{7}$'
+
       - name: Update and install feeds
         run: |
           ./scripts/feeds update -a
